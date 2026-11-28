@@ -7,6 +7,7 @@ use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\User;
 use Database\Seeders\CategorySeeder;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 function createStoreProduct(int $stock = 3): Product
 {
@@ -250,6 +251,71 @@ test('a manual movement does not require a reason', function () {
 
     expect($product->fresh()->stock)->toBe(5)
         ->and(InventoryMovement::query()->firstOrFail()->reason)->toBe('Entrada de inventario');
+});
+
+test('product catalog exports all filtered products to excel and pdf', function () {
+    $user = User::factory()->create();
+    $product = createStoreProduct();
+
+    foreach (range(1, 12) as $index) {
+        Product::query()->create([
+            'code' => 'PRD-EXPORT'.str_pad((string) $index, 3, '0', STR_PAD_LEFT),
+            'category_id' => $product->category_id,
+            'name' => $index === 12 ? '=1+1' : 'Prenda export '.$index,
+            'purchase_price' => '10.00',
+            'sale_price' => '20.00',
+            'max_discount' => '2.00',
+            'stock' => $index,
+            'received_at' => today(),
+            'is_active' => true,
+        ]);
+    }
+
+    $otherCategory = Category::query()->create(['name' => 'Accesorios export']);
+    Product::query()->create([
+        'code' => 'PRD-OTHER01',
+        'category_id' => $otherCategory->id,
+        'name' => 'Producto fuera del filtro',
+        'purchase_price' => '10.00',
+        'sale_price' => '20.00',
+        'max_discount' => '2.00',
+        'stock' => 1,
+        'received_at' => today(),
+        'is_active' => true,
+    ]);
+
+    $filters = ['category_id' => $product->category_id];
+    $this->actingAs($user)->get(route('products.index', $filters))->assertOk()
+        ->assertSee(route('products.export.excel', $filters))
+        ->assertSee(route('products.export.pdf', $filters));
+
+    $excel = $this->get(route('products.export.excel', $filters))
+        ->assertOk()
+        ->assertDownload('inventario-prendas-'.today()->format('Y-m-d').'.xlsx');
+    $temporaryFile = tempnam(sys_get_temp_dir(), 'inventory-export-');
+
+    try {
+        file_put_contents($temporaryFile, $excel->streamedContent());
+        $sheet = IOFactory::load($temporaryFile)->getActiveSheet();
+        expect($sheet->getHighestDataRow())->toBe(17);
+
+        $formulaTextRow = null;
+        for ($row = 5; $row <= $sheet->getHighestDataRow(); $row++) {
+            if ($sheet->getCell("A{$row}")->getValue() === '=1+1') {
+                $formulaTextRow = $row;
+                break;
+            }
+        }
+        expect($formulaTextRow)->not->toBeNull();
+        expect($sheet->getCell("A{$formulaTextRow}")->getDataType())->toBe('s');
+    } finally {
+        unlink($temporaryFile);
+    }
+
+    $pdf = $this->get(route('products.export.pdf', $filters))
+        ->assertOk()
+        ->assertDownload('inventario-prendas-'.today()->format('Y-m-d').'.pdf');
+    expect(str_starts_with($pdf->getContent(), '%PDF-'))->toBeTrue();
 });
 
 test('monthly report shows totals and exports to excel and pdf', function () {

@@ -24,6 +24,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 
     Route::resource('products', ProductController::class);
+    Route::get('products/export/pdf', [ProductController::class, 'pdf'])->name('products.export.pdf');
+    Route::get('products/export/excel', [ProductController::class, 'excel'])->name('products.export.excel');
     Route::get('inventory', [InventoryMovementController::class, 'index'])->name('inventory.index');
     Route::post('inventory/movements', [InventoryMovementController::class, 'store'])->name('inventory.store');
     Route::delete('inventory/movements/{movement}', [InventoryMovementController::class, 'destroy'])->name('inventory.destroy');

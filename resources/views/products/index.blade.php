@@ -2,7 +2,11 @@
     <div class="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div><p class="text-sm font-medium uppercase tracking-[0.18em] text-amber-700">Catálogo</p><h1 class="mt-2 text-3xl font-semibold tracking-tight text-zinc-900">Inventario / Prendas</h1><p class="mt-1 text-sm text-zinc-500">Consulta existencias, costos y precios de venta.</p></div>
-            <a href="{{ route('products.create') }}" class="rounded-xl bg-zinc-900 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-zinc-700">+ Agregar prenda</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('products.export.excel', request()->query()) }}" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">Exportar Excel</a>
+                <a href="{{ route('products.export.pdf', request()->query()) }}" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700">Exportar PDF</a>
+                <a href="{{ route('products.create') }}" class="rounded-xl bg-zinc-900 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-zinc-700">+ Agregar prenda</a>
+            </div>
         </div>
         @if (session('success'))<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>@endif
         <section class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
